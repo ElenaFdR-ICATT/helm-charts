@@ -3976,15 +3976,17 @@ zac:
   # accepts a connection but does not answer holds a ZAC request until the
   # edge's timeout (zac-5). Milliseconds, as MicroProfile Rest Client
   # <configKey>/mp-rest/connectTimeout and readTimeout. Open Zaak (ZGW) gets
-  # 300s to read, ZAC's own default from 5.14.0: a large document upload or
-  # download takes that long.
+  # 120s to read, its own uWSGI harakiri: Open Zaak ends a request after that
+  # anyway, and a longer wait only holds ZAC's 32 HTTP worker threads, so one
+  # hanging connection stalls unrelated ZAC calls too. The read timeout counts
+  # time without data, so a large upload or download that keeps moving is not cut.
   # extraEnv replaces the list: an environment that sets its own extraEnv
   # repeats these.
   extraEnv:
     - name: ZGW_API_CLIENT_MP_REST_CONNECTTIMEOUT
       value: "5000"
     - name: ZGW_API_CLIENT_MP_REST_READTIMEOUT
-      value: "300000"
+      value: "120000"
     - name: KLANTINTERACTIES_API_CLIENT_MP_REST_CONNECTTIMEOUT
       value: "5000"
     - name: KLANTINTERACTIES_API_CLIENT_MP_REST_READTIMEOUT
