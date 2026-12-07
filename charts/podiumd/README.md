@@ -1147,7 +1147,7 @@ PodiumD Helm chart
 | opennotificaties.configuration.oidcUrl | string | `""` | Public https URL of this component; the Keycloak client's redirect URIs are built from it. No default: the render fails while the component is enabled and this is empty or an example.nl URL. E.g. `https://opennotificaties.example.nl`. |
 | opennotificaties.configuration.pkceEnabled | bool | `false` | Enable PKCE (S256) on the Keycloak client. Keep false: the app cannot send PKCE yet (mozilla-django-oidc-db has no OIDC_USE_PKCE setting, and oidc_use_pkce in configuration.data is not read), so with this on the login fails. See docs/apps/keycloak/keycloak-security-updates.md, PKCE Enforcement. |
 | opennotificaties.configuration.secrets.keycloak_client_secret | string | `""` |  |
-| opennotificaties.enableServiceLinks | bool | `false` |  |
+| opennotificaties.enableServiceLinks | bool | `false` | Off: with service links Kubernetes injects OPENNOTIFICATIES_PORT=tcp://<service-ip>:80 into the web pod, and the image's /start.sh reads that variable as uWSGI's port, so uWSGI fails to start (podiumd-chart-53). The chart sets this on the web pod only; the worker, beat and Job pods get the variable but nothing there reads it. Turning it back on needs OPENNOTIFICATIES_PORT: "8000" in the environment's own opennotificaties.extraEnvVars. |
 | opennotificaties.flower.enabled | bool | `false` |  |
 | opennotificaties.fullnameOverride | string | `"opennotificaties"` |  |
 | opennotificaties.image.tag | string | `"1.17.0@sha256:5200540e78eb67993760bd9ad98d6c7f174ce61f5122b3e20627a690cbf3dfe0"` |  |
@@ -1308,9 +1308,8 @@ PodiumD Helm chart
 | openzaak.create_required_catalogi_job.resources.requests.cpu | string | `"50m"` |  |
 | openzaak.create_required_catalogi_job.resources.requests.memory | string | `"64Mi"` |  |
 | openzaak.create_required_catalogi_job.secret | string | `"<openzaak_secret>"` |  |
-| openzaak.enableServiceLinks | bool | `false` |  |
-| openzaak.extraEnvVars[0].name | string | `"CELERY_MAX_AGE"` |  |
-| openzaak.extraEnvVars[0].value | string | `"315360000"` |  |
+| openzaak.enableServiceLinks | bool | `false` | Off: with service links Kubernetes injects OPENZAAK_PORT=tcp://<service-ip>:80 into the web pod, and the image's /start.sh reads that variable as uWSGI's port, so uWSGI fails to start (podiumd-chart-53). The chart sets this on the web pod only; the worker, beat and Job pods get the variable but nothing there reads it. Turning it back on needs OPENZAAK_PORT: "8000" in the environment's own openzaak.extraEnvVars. |
+| openzaak.extraEnvVars | list | `[{"name":"CELERY_MAX_AGE","value":"315360000"}]` | CELERY_MAX_AGE turns off the event-loop file check of the worker's liveness probe (maykin-common-1), see the CELERY_MAX_AGE entry of this list. |
 | openzaak.flower.enabled | bool | `false` |  |
 | openzaak.fullnameOverride | string | `"openzaak"` |  |
 | openzaak.image.tag | string | `"1.31.1@sha256:63448221142145b0f56eabadaa9ef9578dd4aacc7f95476bd5368f767883ada0"` |  |
@@ -1426,7 +1425,7 @@ PodiumD Helm chart
 | redis-operator.redis-ha.sentinel.labeller | object | `{"image":{"repository":"docker.io/alpine/k8s","tag":"1.37.2@sha256:7a82aeefea3d554a43a8676b137f2b88bae6c1fe11c13862b191b3a086cc28c0"},"interval":2,"nodeSelector":{},"repairAfter":10,"replicaCount":2,"resources":{"limits":{"cpu":"100m","memory":"64Mi"},"requests":{"cpu":"10m","memory":"32Mi"}}}` | Deployment that labels the master that a majority of sentinels reports (files/redis-ha/labeller.sh). It replaces labelMasterCronJob while Sentinel is on. |
 | redis-operator.redis-ha.sentinel.labeller.interval | int | `2` | Seconds between two checks. |
 | redis-operator.redis-ha.sentinel.labeller.repairAfter | int | `10` | Seconds a replica may follow another address than the master before the labeller points it at the master. |
-| redis-operator.redis-ha.sentinel.labeller.replicaCount | int | `2` | Two pods on different nodes: the labeller must also run when the master's node fails. |
+| redis-operator.redis-ha.sentinel.labeller.replicaCount | int | `2` | Two pods, spread over the nodes as a preference: the labeller must also run when the master's node fails. |
 | redis-operator.redis-ha.sentinel.pdb | object | `{"maxUnavailable":1}` | PodDisruptionBudget of the sentinel pods (the operator makes none for them). |
 | redis-operator.redis-ha.sentinel.size | int | `3` | Number of sentinel pods, odd and at least 3; a failover needs a majority of them (the operator sets the quorum to size/2+1, and so does the labeller). |
 | redis-operator.redis-ha.sentinel.topologySpreadConstraints | list | `[{"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"ScheduleAnyway"}]` | Spread the sentinels over the nodes, so one node failure leaves a majority. The template adds the sentinel pods' selector to an item without its own labelSelector. |
@@ -1535,7 +1534,7 @@ PodiumD Helm chart
 | zac.extraEnv[13].name | string | `"PABC_API_CLIENT_MP_REST_READTIMEOUT"` |  |
 | zac.extraEnv[13].value | string | `"30000"` |  |
 | zac.extraEnv[1].name | string | `"ZGW_API_CLIENT_MP_REST_READTIMEOUT"` |  |
-| zac.extraEnv[1].value | string | `"120000"` |  |
+| zac.extraEnv[1].value | string | `"300000"` |  |
 | zac.extraEnv[2].name | string | `"KLANTINTERACTIES_API_CLIENT_MP_REST_CONNECTTIMEOUT"` |  |
 | zac.extraEnv[2].value | string | `"5000"` |  |
 | zac.extraEnv[3].name | string | `"KLANTINTERACTIES_API_CLIENT_MP_REST_READTIMEOUT"` |  |

@@ -649,7 +649,8 @@ redis-operator:
       # -- Deployment that labels the master that a majority of sentinels reports
       # (files/redis-ha/labeller.sh). It replaces labelMasterCronJob while Sentinel is on.
       labeller:
-        # -- Two pods on different nodes: the labeller must also run when the master's node fails.
+        # -- Two pods, spread over the nodes as a preference: the labeller must also run when the
+        # master's node fails.
         replicaCount: 2
         image: *alpineK8sImage
         # -- Seconds between two checks.
@@ -942,8 +943,9 @@ openzaak:
       # open-zaak-21: a safety net for a process that hangs anyway; remove it with
       # celery.resultBackend above. It kills the whole process, so the other
       # requests in flight in it (threads) get 502 too. nginx buffers request
-      # and response bodies and serves downloads through X-Accel, so uWSGI
-      # handles even a 500 MB ZAC document well within this.
+      # and response bodies; with documentApiBackend filesystem it also serves
+      # downloads through X-Accel, so uWSGI handles even a 500 MB ZAC document
+      # well within this. With azure_blob_storage uWSGI streams the blob itself.
       # -- Seconds after which uWSGI restarts a process with a request still running (open-zaak-21).
       harakiri: "120"
     # -- Backend for the Documenten API. Supported values: filesystem | azure_blob_storage
@@ -982,8 +984,8 @@ openzaak:
       requests:
         cpu: 200m
         memory: 1Gi
-  # CELERY_MAX_AGE turns off the event-loop file check of the worker's liveness
-  # probe (maykin-common-1), see its entry below.
+  # -- CELERY_MAX_AGE turns off the event-loop file check of the worker's liveness
+  # probe (maykin-common-1), see the CELERY_MAX_AGE entry of this list.
   extraEnvVars:
     # maykin-common-1 (see openinwoner.worker.livenessProbe): the image's
     # /celery_worker_liveness_probe.sh has no switch for the event-loop file but
@@ -995,12 +997,12 @@ openzaak:
       value: "315360000"
   nameOverride: openzaak
   fullnameOverride: openzaak
-  # Set here, not left to the chart default: with service links Kubernetes
-  # injects OPENZAAK_PORT=tcp://<service-ip>:80 into the web pod, and the image's
-  # /start.sh reads that variable as uWSGI's port, so uWSGI fails to start
-  # (podiumd-chart-53). The chart sets this on the web pod only; the worker,
-  # beat and Job pods get the variable but nothing there reads it. Turning it
-  # back on needs OPENZAAK_PORT: "8000" in extraEnvVars.
+  # -- Off: with service links Kubernetes injects OPENZAAK_PORT=tcp://<service-ip>:80
+  # into the web pod, and the image's /start.sh reads that variable as uWSGI's
+  # port, so uWSGI fails to start (podiumd-chart-53). The chart sets this on the
+  # web pod only; the worker, beat and Job pods get the variable but nothing
+  # there reads it. Turning it back on needs OPENZAAK_PORT: "8000" in the
+  # environment's own openzaak.extraEnvVars.
   enableServiceLinks: false
   flower:
     enabled: false
@@ -1301,12 +1303,12 @@ opennotificaties:
         memory: 386Mi
   nameOverride: opennotificaties
   fullnameOverride: opennotificaties
-  # Set here, not left to the chart default: with service links Kubernetes
-  # injects OPENNOTIFICATIES_PORT=tcp://<service-ip>:80 into the web pod, and the image's
-  # /start.sh reads that variable as uWSGI's port, so uWSGI fails to start
-  # (podiumd-chart-53). The chart sets this on the web pod only; the worker,
-  # beat and Job pods get the variable but nothing there reads it. Turning it
-  # back on needs OPENNOTIFICATIES_PORT: "8000" in extraEnvVars.
+  # -- Off: with service links Kubernetes injects OPENNOTIFICATIES_PORT=tcp://<service-ip>:80
+  # into the web pod, and the image's /start.sh reads that variable as uWSGI's
+  # port, so uWSGI fails to start (podiumd-chart-53). The chart sets this on the
+  # web pod only; the worker, beat and Job pods get the variable but nothing
+  # there reads it. Turning it back on needs OPENNOTIFICATIES_PORT: "8000" in the
+  # environment's own opennotificaties.extraEnvVars.
   enableServiceLinks: false
   beat:
     resources:
@@ -2796,7 +2798,8 @@ openinwoner:
     #       containers:
     #       - name: elasticsearch
     #         resources:
-    #           # tune for larger environments; heap at most half of the memory limit
+    #           # tune for larger environments; without ES_JAVA_OPTS Elasticsearch
+    #           # sizes its heap to half the memory limit, so raising the limit is enough
     #           requests:
     #             cpu: 200m
     #             memory: 2Gi
@@ -2804,8 +2807,6 @@ openinwoner:
     #             cpu: 1000m
     #             memory: 2Gi
     #         env:
-    #         - name: ES_JAVA_OPTS
-    #           value: "-Xms1g -Xmx1g"   # heap at most half of the memory limit
     #         - name: PRE_STOP_ADDITIONAL_WAIT_SECONDS
     #           value: "15"
     #   # volumeClaimTemplates is immutable — changing it requires deleting the StatefulSet and PVC manually.
@@ -3974,14 +3975,15 @@ zac:
   # accepts a connection but does not answer holds a ZAC request until the
   # edge's timeout (zac-5). Milliseconds, as MicroProfile Rest Client
   # <configKey>/mp-rest/connectTimeout and readTimeout. Open Zaak (ZGW) gets
-  # 120s to read: document uploads and downloads take longer than the others.
+  # 300s to read, ZAC's own default from 5.14.0: a large document upload or
+  # download takes that long.
   # extraEnv replaces the list: an environment that sets its own extraEnv
   # repeats these.
   extraEnv:
     - name: ZGW_API_CLIENT_MP_REST_CONNECTTIMEOUT
       value: "5000"
     - name: ZGW_API_CLIENT_MP_REST_READTIMEOUT
-      value: "120000"
+      value: "300000"
     - name: KLANTINTERACTIES_API_CLIENT_MP_REST_CONNECTTIMEOUT
       value: "5000"
     - name: KLANTINTERACTIES_API_CLIENT_MP_REST_READTIMEOUT
@@ -4019,11 +4021,9 @@ zac:
     #repository: ghcr.io/infonl/zaakafhandelcomponent
     pullPolicy: IfNotPresent
     tag: 5.13.0@sha256:21a5e996acef1b11185c4d41526704736db298b43d978b05120c08676600f685
-  # Liveness probe uses /health/ready (not /health/live) with a high failureThreshold so
-  # Kubernetes automatically restarts ZAC after extended OpenZaak/catalogus unavailability.
-  # The ZGW-API-Client has no connectTimeout/readTimeout, causing stale TCP connections
-  # that keep health checks hanging indefinitely. Revert to /health/live + failureThreshold: 3
-  # once proper HTTP timeouts are configured in ZAC's ZGW-API-Client.
+  # Liveness on /health/ready with a high failureThreshold: Kubernetes restarts ZAC
+  # when Open Zaak or its catalogus stays unreachable for 8 minutes (16 x 30s), the
+  # fallback for restartAfterOpenzaakConfig below.
   livenessProbe:
     path: /health/ready
     failureThreshold: 16
@@ -4370,7 +4370,8 @@ clamav:
       repository: docker.io/sergeymakinen/clamav_exporter
       tag: "v2.1.14@sha256:6e7c6e71076e18121ac718dada6da9155d2ac1b52e2e5b2a59fbdcf3a04ae889"
     # The exporter's scrape sometimes times out although clamd answers at once;
-    # one retry gets the metrics, and 2s keeps two attempts under the 10s scrape timeout.
+    # one retry gets the metrics, and 2s per socket step keeps two attempts well
+    # under the 10s scrape timeout.
     extraArgs:
       - --clamav.retries=1
       - --clamav.timeout=2s
