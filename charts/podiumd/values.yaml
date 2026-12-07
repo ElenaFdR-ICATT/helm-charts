@@ -4024,7 +4024,9 @@ zac:
     tag: 5.13.0@sha256:21a5e996acef1b11185c4d41526704736db298b43d978b05120c08676600f685
   # Liveness on /health/ready with a high failureThreshold: Kubernetes restarts ZAC
   # when Open Zaak or its catalogus stays unreachable for 8 minutes (16 x 30s), the
-  # fallback for restartAfterOpenzaakConfig below.
+  # fallback for restartAfterOpenzaakConfig below. Not /health/live: ZAC 5.13.0 does
+  # not retry a deploy that failed at startup (OPA unreachable, zac-8) and stays
+  # NotReady with /health/live answering 200, so only this probe restarts it.
   livenessProbe:
     path: /health/ready
     failureThreshold: 16
