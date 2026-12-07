@@ -6,13 +6,14 @@
 #   1. nginx-unprivileged 1.31.10 (digest changed).
 #   2. keycloak-operator - python 3.15.2-slim (digest changed).
 #   3. openzaak 1.29.3 -> 1.31.1 (chart 1.14.2 -> 1.16.0).
-#   4. openklant 2.15.0 -> 2.19.2 (chart 1.11.0 -> 1.14.2).
-#   5. zac 5.9.1 -> 5.13.0 (chart 1.0.355 -> 1.0.409).
-#   6. zac - gotenberg 8.38.1 -> 9.10.2.
-#   7. zac - opa 1.21.3-static -> 1.23.0-static.
-#   8. zac - opentelemetry-collector-contrib 0.161.0 -> 0.166.0.
-#   9. clamav 1.5.5 (digest changed).
-#   10. omc 2.3.1 -> 2.4.2 (chart 0.17.4 -> 0.18.2).
+#   4. openarchiefbeheer 2.0.0 -> 2.2.0.
+#   5. openklant 2.15.0 -> 2.19.2 (chart 1.11.0 -> 1.14.2).
+#   6. zac 5.9.1 -> 5.13.0 (chart 1.0.355 -> 1.0.409).
+#   7. zac - gotenberg 8.38.1 -> 9.10.2.
+#   8. zac - opa 1.21.3-static -> 1.23.0-static.
+#   9. zac - opentelemetry-collector-contrib 0.161.0 -> 0.166.0.
+#   10. clamav 1.5.5 (digest changed).
+#   11. omc 2.3.1 -> 2.4.2 (chart 0.17.4 -> 0.18.2).
 #
 # See docs/_UPGRADE_PATHS/4.10.3-to-4.11.0-upgrade.md for the operator upgrade notes.
 #
@@ -42,6 +43,12 @@
   url: docker.io/openzaak/open-zaak
   version: "1.31.1"
   digest: "sha256:63448221142145b0f56eabadaa9ef9578dd4aacc7f95476bd5368f767883ada0"
+
+# openarchiefbeheer 2.0.0 -> 2.2.0
+- name: maykinmedia/open-archiefbeheer
+  url: docker.io/maykinmedia/open-archiefbeheer
+  version: "2.2.0"
+  digest: "sha256:890a7f77c0bd1483b96796d5dee9c71bf4c835a0868b026e20a6fc12d54c1468"
 
 # openklant 2.15.0 -> 2.19.2
 - name: maykinmedia/open-klant
