@@ -3851,14 +3851,15 @@ zac:
   # accepts a connection but does not answer holds a ZAC request until the
   # edge's timeout (zac-5). Milliseconds, as MicroProfile Rest Client
   # <configKey>/mp-rest/connectTimeout and readTimeout. Open Zaak (ZGW) gets
-  # 120s to read: document uploads and downloads take longer than the others.
+  # 300s to read, ZAC's own default from 5.14.0: a large document upload or
+  # download takes that long.
   # extraEnv replaces the list: an environment that sets its own extraEnv
   # repeats these.
   extraEnv:
     - name: ZGW_API_CLIENT_MP_REST_CONNECTTIMEOUT
       value: "5000"
     - name: ZGW_API_CLIENT_MP_REST_READTIMEOUT
-      value: "120000"
+      value: "300000"
     - name: KLANTINTERACTIES_API_CLIENT_MP_REST_CONNECTTIMEOUT
       value: "5000"
     - name: KLANTINTERACTIES_API_CLIENT_MP_REST_READTIMEOUT
@@ -3896,11 +3897,9 @@ zac:
     #repository: ghcr.io/infonl/zaakafhandelcomponent
     pullPolicy: IfNotPresent
     tag: 5.13.0@sha256:21a5e996acef1b11185c4d41526704736db298b43d978b05120c08676600f685
-  # Liveness probe uses /health/ready (not /health/live) with a high failureThreshold so
-  # Kubernetes automatically restarts ZAC after extended OpenZaak/catalogus unavailability.
-  # The ZGW-API-Client has no connectTimeout/readTimeout, causing stale TCP connections
-  # that keep health checks hanging indefinitely. Revert to /health/live + failureThreshold: 3
-  # once proper HTTP timeouts are configured in ZAC's ZGW-API-Client.
+  # Liveness on /health/ready with a high failureThreshold: Kubernetes restarts ZAC
+  # when Open Zaak or its catalogus stays unreachable for 8 minutes (16 x 30s), the
+  # fallback for restartAfterOpenzaakConfig below.
   livenessProbe:
     path: /health/ready
     failureThreshold: 16

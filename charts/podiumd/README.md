@@ -1514,7 +1514,7 @@ PodiumD Helm chart
 | zac.extraEnv[13].name | string | `"PABC_API_CLIENT_MP_REST_READTIMEOUT"` |  |
 | zac.extraEnv[13].value | string | `"30000"` |  |
 | zac.extraEnv[1].name | string | `"ZGW_API_CLIENT_MP_REST_READTIMEOUT"` |  |
-| zac.extraEnv[1].value | string | `"120000"` |  |
+| zac.extraEnv[1].value | string | `"300000"` |  |
 | zac.extraEnv[2].name | string | `"KLANTINTERACTIES_API_CLIENT_MP_REST_CONNECTTIMEOUT"` |  |
 | zac.extraEnv[2].value | string | `"5000"` |  |
 | zac.extraEnv[3].name | string | `"KLANTINTERACTIES_API_CLIENT_MP_REST_READTIMEOUT"` |  |
